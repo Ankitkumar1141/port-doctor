@@ -1047,6 +1047,15 @@ function compareAnalyses(baseRes, nextRes) {
 
   return { metrics, settingsDiff, resolvedIssues, newIssues, markdown };
 }
+
+// Redact individual strings before JSON escapes Windows path separators.
+function buildJsonReport({ meta, fpsStats, findings }) {
+  return JSON.stringify(
+    { meta, fpsStats, findings },
+    (_, value) => typeof value === "string" ? redactText(value) : value,
+    2,
+  );
+}
 function buildIssueReport(meta, fpsStats, findings, files) {
   const sysParts = [];
   if (meta.gpu) sysParts.push(meta.gpu);
@@ -2146,10 +2155,6 @@ function drawComparisonChart(canvas, resA, resB) {
 
 
   // --- src/app.js ---
-
-
-
-
 
 // Mode & header controls
 const modeDiagnoseBtn = document.getElementById("modeDiagnoseBtn");
@@ -3482,6 +3487,11 @@ downloadIniBtn.addEventListener("click", () => {
 downloadScriptBtn.addEventListener("click", () => {
   if (!lastResult) return;
   triggerDownload(lastResult.fixFiles.scriptName, lastResult.fixFiles.scriptContent);
+});
+
+document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  triggerDownload("port-doctor-report.json", buildJsonReport(lastResult), "application/json");
 });
 
 copyReportBtn.addEventListener("click", () => {

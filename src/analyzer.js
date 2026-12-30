@@ -952,6 +952,15 @@ export function compareAnalyses(baseRes, nextRes) {
   return { metrics, settingsDiff, resolvedIssues, newIssues, markdown };
 }
 
+// Redact individual strings before JSON escapes Windows path separators.
+export function buildJsonReport({ meta, fpsStats, findings }) {
+  return JSON.stringify(
+    { meta, fpsStats, findings },
+    (_, value) => typeof value === "string" ? redactText(value) : value,
+    2,
+  );
+}
+
 export function buildIssueReport(meta, fpsStats, findings, files) {
   const sysParts = [];
   if (meta.gpu) sysParts.push(meta.gpu);

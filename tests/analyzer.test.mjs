@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { analyzeLogs, compareAnalyses, redactText } from "../src/analyzer.js";
+import { analyzeLogs, buildJsonReport, compareAnalyses, redactText } from "../src/analyzer.js";
 import { SAMPLE_LOGS } from "../src/samples.js";
 import {
   PORTWATCH_BUILDS,
@@ -17,6 +17,27 @@ import {
   parseCommunityIssue,
   summarizeBuilds,
 } from "../src/community.js";
+
+test("JSON reports redact metadata and nested evidence without including raw logs", () => {
+  const input = {
+    meta: { build: "C:\\Users\\Alice Smith\\game" },
+    fpsStats: { avg: 60, onePercentLow: 32.5 },
+    findings: [{ evidence: ["/home/bob/play.log", "/Users/carol/crash.log"] }],
+    cleanLog: "private",
+    fileNames: ["private.log"],
+  };
+  assert.deepEqual(JSON.parse(buildJsonReport(input)), {
+    meta: { build: "C:\\Users\\<redacted>\\game" },
+    fpsStats: input.fpsStats,
+    findings: [{ evidence: ["/home/<redacted>/play.log", "/Users/<redacted>/crash.log"] }],
+  });
+  assert.equal(input.findings[0].evidence[0], "/home/bob/play.log");
+});
+
+test("JSON reports preserve missing FPS data", () => {
+  const result = analyzeLogs([{ name: "play.log", text: "Starting" }]);
+  assert.equal(JSON.parse(buildJsonReport(result)).fpsStats, null);
+});
 
 test("redacts Windows, Linux, macOS, and Proton user profile paths", () => {
   const input = [

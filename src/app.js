@@ -1,4 +1,4 @@
-import { analyzeLogs, compareAnalyses } from "./analyzer.js";
+import { analyzeLogs, buildJsonReport, compareAnalyses } from "./analyzer.js";
 import { extractTextFilesFromZip } from "./zip.js";
 import { SAMPLE_LOGS } from "./samples.js";
 import {
@@ -1353,6 +1353,11 @@ downloadIniBtn.addEventListener("click", () => {
 downloadScriptBtn.addEventListener("click", () => {
   if (!lastResult) return;
   triggerDownload(lastResult.fixFiles.scriptName, lastResult.fixFiles.scriptContent);
+});
+
+document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  triggerDownload("port-doctor-report.json", buildJsonReport(lastResult), "application/json");
 });
 
 copyReportBtn.addEventListener("click", () => {
