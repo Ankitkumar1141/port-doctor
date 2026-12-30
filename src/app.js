@@ -865,7 +865,7 @@ function renderResults(result) {
     [
       "1% Low FPS",
       fps ? `${fps.onePercentLow.toFixed(1)} fps` : "—",
-      fps ? `${fps.stutterCount} stutter spike(s) detected` : "No frame-time data",
+      fps ? `${fps.stutterCount} stutter spike(s) • worst frame ${fps.worstFrameMs.toFixed(1)} ms` : "No frame-time data",
     ],
     [
       "GPU & VRAM",

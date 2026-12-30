@@ -127,6 +127,28 @@ test("handles ANSI-colored real play.log (RTX 4060 vram_mb, Win11 build 26300, b
   assert.doesNotMatch(res.reportMarkdown, /\x1b\[/);
 });
 
+test("steady slow frames and isolated samples are not stutter spikes", () => {
+  for (const text of ["10 fps", "10 fps\n10 fps\n10 fps", "60 fps\n60 fps\n20 fps"]) {
+    const result = analyzeLogs([{ name: "play.log", text }]);
+    assert.equal(result.fpsStats.stutterCount, 0);
+  }
+  assert.equal(analyzeLogs([{ name: "play.log", text: "startup" }]).fpsStats, null);
+});
+
+test("spikes must exceed both 50 ms and 2.5 times the median frame time", () => {
+  const text = [20, 20, 28, 28, 70, 91].map((ms) => `30 fps ${ms} ms`).join("\n");
+  const { fpsStats } = analyzeLogs([{ name: "play.log", text }]);
+  assert.equal(fpsStats.stutterCount, 1);
+  assert.equal(fpsStats.worstFrameMs, 91);
+});
+
+test("includes frame-time stalls late in the log", () => {
+  const text = "60 fps\n".repeat(500) + "5 fps";
+  const { fpsStats } = analyzeLogs([{ name: "play.log", text }]);
+  assert.equal(fpsStats.stutterCount, 1);
+  assert.equal(fpsStats.worstFrameMs, 200);
+});
+
 test("computes 1% lows, stutter spikes, draw stats, and parses >200 FPS samples", () => {
   const lines = [];
   for (let i = 0; i < 250; i++) {

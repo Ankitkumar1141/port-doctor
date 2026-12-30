@@ -681,9 +681,14 @@ function analyzeLogs(files) {
     // 1% low: average of the slowest 1% of samples (at least 1 sample)
     const lowCount = Math.max(1, Math.ceil(count * 0.01));
     const onePercentLow = sorted.slice(0, lowCount).reduce((acc, v) => acc + v, 0) / lowCount;
-    const stutterThreshold = Math.min(20, median * 0.55);
-    const stutterCount = meta.timeline.filter((pt) => pt.fps < stutterThreshold || pt.ms >= 50).length;
-    fpsStats = { count, avg, median, onePercentLow, min, max, stutterCount };
+    const times = meta.timeline.map((pt) => pt.ms).sort((a, b) => a - b);
+    const middle = Math.floor(count / 2);
+    const medianMs = count % 2 ? times[middle] : (times[middle - 1] + times[middle]) / 2;
+    // A consistently slow session need not contain any sudden stalls.
+    const thresholdMs = Math.max(50, 2.5 * medianMs);
+    const stutterCount = times.reduce((n, ms) => n + Number(ms > thresholdMs), 0);
+    const worstFrameMs = times[count - 1];
+    fpsStats = { count, avg, median, onePercentLow, min, max, stutterCount, worstFrameMs };
   }
 
   let drawStats = null;
@@ -2147,10 +2152,6 @@ function drawComparisonChart(canvas, resA, resB) {
 
   // --- src/app.js ---
 
-
-
-
-
 // Mode & header controls
 const modeDiagnoseBtn = document.getElementById("modeDiagnoseBtn");
 const modeEstimatorBtn = document.getElementById("modeEstimatorBtn");
@@ -2994,7 +2995,7 @@ function renderResults(result) {
     [
       "1% Low FPS",
       fps ? `${fps.onePercentLow.toFixed(1)} fps` : "—",
-      fps ? `${fps.stutterCount} stutter spike(s) detected` : "No frame-time data",
+      fps ? `${fps.stutterCount} stutter spike(s) • worst frame ${fps.worstFrameMs.toFixed(1)} ms` : "No frame-time data",
     ],
     [
       "GPU & VRAM",
